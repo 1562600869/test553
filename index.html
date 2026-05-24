@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>迷你日程表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .add-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .add-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            color: #555;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 768px) {
+            .content-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel h2 .date-label {
+            font-size: 0.85em;
+            color: #888;
+            font-weight: normal;
+        }
+
+        .schedule-list {
+            list-style: none;
+        }
+
+        .schedule-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .schedule-item:hover {
+            background: #e9ecef;
+        }
+
+        .schedule-item.overdue {
+            border-left-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .schedule-item.completed {
+            border-left-color: #27ae60;
+            background: #f0fff4;
+            opacity: 0.7;
+        }
+
+        .schedule-item.completed .schedule-title {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .schedule-checkbox {
+            margin-right: 12px;
+            margin-top: 3px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #27ae60;
+        }
+
+        .schedule-content {
+            flex: 1;
+        }
+
+        .schedule-time {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.95em;
+            margin-bottom: 5px;
+        }
+
+        .schedule-item.overdue .schedule-time {
+            color: #e74c3c;
+        }
+
+        .schedule-item.completed .schedule-time {
+            color: #27ae60;
+        }
+
+        .schedule-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.05em;
+        }
+
+        .schedule-note {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .schedule-delete {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+
+        .schedule-delete:hover {
+            color: #e74c3c;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .overview-list {
+            list-style: none;
+        }
+
+        .overview-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            transition: background 0.2s;
+        }
+
+        .overview-item:hover {
+            background: #e9ecef;
+        }
+
+        .overview-item.today {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border: 2px solid #667eea;
+        }
+
+        .overview-date {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .overview-date .weekday {
+            font-size: 0.8em;
+            color: #888;
+            font-weight: normal;
+            margin-left: 5px;
+        }
+
+        .overview-count {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 14px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .count-badge.total {
+            background: #667eea;
+            color: white;
+        }
+
+        .count-badge.done {
+            background: #27ae60;
+            color: white;
+        }
+
+        .badge-today {
+            background: #667eea;
+            color: white;
+            font-size: 0.7em;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transform: translateX(120%);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 迷你日程表</h1>
+
+        <div class="add-section">
+            <h2>➕ 添加新日程</h2>
+            <form id="addForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date">日期</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="time">时间</label>
+                        <input type="time" id="time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="title">事项名称</label>
+                        <input type="text" id="title" placeholder="输入事项名称" required>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="note">备注</label>
+                    <textarea id="note" placeholder="添加备注（可选）"></textarea>
+                </div>
+                <button type="submit" class="btn-add">添加日程</button>
+            </form>
+        </div>
+
+        <div class="content-grid">
+            <div class="panel">
+                <h2>📋 今日日程 <span class="date-label" id="todayDate"></span></h2>
+                <ul class="schedule-list" id="todayList"></ul>
+            </div>
+
+            <div class="panel">
+                <h2>📊 未来7天概览</h2>
+                <ul class="overview-list" id="overviewList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        const API_BASE = '/api';
+        const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification' + (isError ? ' error' : '') + ' show';
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 2500);
+        }
+
+        function getTodayStr() {
+            const today = new Date();
+            return today.toISOString().split('T')[0];
+        }
+
+        function getNowTimeStr() {
+            const now = new Date();
+            return now.toTimeString().slice(0, 5);
+        }
+
+        function formatDateDisplay(dateStr) {
+            const d = new Date(dateStr);
+            const month = d.getMonth() + 1;
+            const day = d.getDate();
+            const weekday = weekdays[d.getDay()];
+            return `${month}月${day}日 ${weekday}`;
+        }
+
+
+
+        async function fetchSchedules() {
+            const res = await fetch(`${API_BASE}/schedules`);
+            return await res.json();
+        }
+
+        async function fetchOverview() {
+            const res = await fetch(`${API_BASE}/schedules/overview`);
+            return await res.json();
+        }
+
+        async function addSchedule(data) {
+            const res = await fetch(`${API_BASE}/schedules`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return await res.json();
+        }
+
+        async function toggleComplete(id) {
+            const res = await fetch(`${API_BASE}/schedules/toggle`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            return await res.json();
+        }
+
+        async function deleteSchedule(id) {
+            const res = await fetch(`${API_BASE}/schedules/${id}`, {
+                method: 'DELETE'
+            });
+            return await res.json();
+        }
+
+        function renderTodayList(schedules) {
+            const list = document.getElementById('todayList');
+            const today = getTodayStr();
+            const todaySchedules = schedules
+                .filter(s => s.date === today)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (todaySchedules.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <p>今天还没有日程安排</p>
+                        <p style="font-size: 0.9em; margin-top: 5px;">添加一个开始吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = todaySchedules.map(s => {
+                const itemClass = `schedule-item ${s.is_overdue ? 'overdue' : ''} ${s.completed ? 'completed' : ''}`;
+                return `
+                    <li class="${itemClass}" data-id="${s.id}">
+                        <input type="checkbox" class="schedule-checkbox" ${s.completed ? 'checked' : ''} onchange="handleToggle(${s.id})">
+                        <div class="schedule-content">
+                            <div class="schedule-time">
+                                ${s.time}
+                                ${s.is_overdue ? ' <span style="color: #e74c3c; font-size: 0.8em;">(已过期)</span>' : ''}
+                            </div>
+                            <div class="schedule-title">${escapeHtml(s.title)}</div>
+                            ${s.note ? `<div class="schedule-note">${escapeHtml(s.note)}</div>` : ''}
+                        </div>
+                        <button class="schedule-delete" onclick="handleDelete(${s.id})" title="删除">🗑️</button>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function renderOverview(overview) {
+            const list = document.getElementById('overviewList');
+            const today = getTodayStr();
+
+            list.innerHTML = overview.slice(0, 7).map(item => {
+                const isToday = item.date === today;
+                const dateDisplay = formatDateDisplay(item.date);
+                const itemClass = `overview-item ${isToday ? 'today' : ''}`;
+
+                return `
+                    <li class="${itemClass}">
+                        <div class="overview-date">
+                            ${dateDisplay}
+                            ${isToday ? '<span class="badge-today">今天</span>' : ''}
+                        </div>
+                        <div class="overview-count">
+                            ${item.total > 0 ? `
+                                <span class="count-badge total">${item.total}</span>
+                                ${item.completed > 0 ? `<span class="count-badge done">✓ ${item.completed}</span>` : ''}
+                            ` : '<span style="color: #aaa; font-size: 0.9em;">暂无日程</span>'}
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function handleToggle(id) {
+            try {
+                await toggleComplete(id);
+                await loadData();
+            } catch (e) {
+                showNotification('操作失败', true);
+            }
+        }
+
+        async function handleDelete(id) {
+            if (!confirm('确定要删除这个日程吗？')) return;
+            try {
+                await deleteSchedule(id);
+                showNotification('已删除');
+                await loadData();
+            } catch (e) {
+                showNotification('删除失败', true);
+            }
+        }
+
+        async function loadData() {
+            try {
+                const [schedules, overview] = await Promise.all([
+                    fetchSchedules(),
+                    fetchOverview()
+                ]);
+                renderTodayList(schedules);
+                renderOverview(overview);
+            } catch (e) {
+                showNotification('加载数据失败', true);
+            }
+        }
+
+        function initForm() {
+            const form = document.getElementById('addForm');
+            const dateInput = document.getElementById('date');
+            dateInput.value = getTodayStr();
+            dateInput.min = getTodayStr();
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const data = {
+                    date: dateInput.value,
+                    time: document.getElementById('time').value,
+                    title: document.getElementById('title').value.trim(),
+                    note: document.getElementById('note').value.trim()
+                };
+
+                try {
+                    await addSchedule(data);
+                    showNotification('日程添加成功！');
+                    form.reset();
+                    dateInput.value = getTodayStr();
+                    await loadData();
+                } catch (e) {
+                    showNotification('添加失败', true);
+                }
+            });
+        }
+
+        function initTodayDate() {
+            document.getElementById('todayDate').textContent = formatDateDisplay(getTodayStr());
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTodayDate();
+            initForm();
+            loadData();
+            setInterval(loadData, 60000);
+        });
+    </script>
+</body>
+</html>
